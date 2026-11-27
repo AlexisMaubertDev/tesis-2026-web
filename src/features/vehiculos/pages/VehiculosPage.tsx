@@ -267,7 +267,7 @@ function VehiculosTabla() {
 
           <section className="w-full bg-cerulean-100 rounded shadow p-4 mt-4 mx-4 overflow-x-auto">
             {cargando ? (
-              <SkeletonCarga filas={8} alto={44} />
+              <SkeletonCarga filas={20} alto={44} />
             ) : total === 0 ? (
               <p className="text-center text-cerulean-600 font-bold">
                 No se encontraron vehículos
