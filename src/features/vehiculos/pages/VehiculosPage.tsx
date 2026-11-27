@@ -54,8 +54,13 @@ const filtrosDesdeParams = (params: URLSearchParams): FiltrosVehiculos => ({
 });
 
 /** Tabla de vehículos: el comportamiento original de la pantalla. */
-function VehiculosTabla() {
-  const { token } = useSelector((state: RootState) => state.auth);
+function VehiculosTabla({
+  filtrarSucursalUsuario = false,
+}: {
+  /** Prefiltra por la sucursal del usuario (playero sin turno de barrera). */
+  filtrarSucursalUsuario?: boolean;
+}) {
+  const { token, usuario } = useSelector((state: RootState) => state.auth);
   const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
   const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
@@ -63,8 +68,26 @@ function VehiculosTabla() {
   const [total, setTotal] = useState(0);
   const [pagina, setPagina] = useState(1);
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
+
+  // Sucursal del usuario (nombre) para el filtro por defecto.
+  const sucursalUsuario = usuario?.Sucursal?.nombre ?? "";
+
+  // Si no hay sucursal por URL, prefiltra por la sucursal del usuario.
+  const conSucursalUsuario = (
+    base: FiltrosVehiculos,
+  ): FiltrosVehiculos => {
+    if (
+      !filtrarSucursalUsuario ||
+      !sucursalUsuario ||
+      base.sucursales.length > 0
+    ) {
+      return base;
+    }
+    return { ...base, sucursales: [sucursalUsuario] };
+  };
+
   const [filtros, setFiltros] = useState<FiltrosVehiculos>(() =>
-    filtrosDesdeParams(searchParams),
+    conSucursalUsuario(filtrosDesdeParams(searchParams)),
   );
   const [search, setSearch] = useState("");
   // Texto de búsqueda ya aplicado (con debounce). Es el que dispara el pedido.
@@ -82,7 +105,7 @@ function VehiculosTabla() {
   // sincronizan con el estado local. Se compara antes de pisar el estado para
   // no disparar un pedido de más al montar la pantalla.
   useEffect(() => {
-    const desdeUrl = filtrosDesdeParams(searchParams);
+    const desdeUrl = conSucursalUsuario(filtrosDesdeParams(searchParams));
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFiltros((actuales) =>
@@ -90,7 +113,8 @@ function VehiculosTabla() {
         ? actuales
         : desdeUrl,
     );
-  }, [searchParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, filtrarSucursalUsuario, sucursalUsuario]);
 
   // La búsqueda se aplica con un pequeño debounce mientras se escribe.
   useEffect(() => {
@@ -410,5 +434,7 @@ export default function VehiculosPage() {
     }
   }
 
-  return <VehiculosTabla />;
+  return (
+    <VehiculosTabla filtrarSucursalUsuario={esPlayero && !turno} />
+  );
 }
