@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/diagrama-infraestructura",
+      "destination": "/diagrama-infraestructura.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
