@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../app/store";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { logout } from "../../app/store/authSlice";
 import { logoutRequest } from "../../features/auth/services/authService";
 import { useState } from "react";
@@ -54,12 +54,9 @@ export default function Header() {
           <nav className="flex gap-4 text-xs">
             {browserOnline && apiStatus !== "down" && (
               <>
-                <Link
-                  to="/diagrama-infraestructura"
-                  className="text-slate-100 hover:text-cerulean-300 transition-colors duration-300"
-                >
+                <span className="text-slate-100">
                   {usuario!.nombre + " " + usuario!.apellido}
-                </Link>
+                </span>
                 <button
                   className="text-slate-100 hover:text-cerulean-300 transition-colors duration-300 cursor-pointer"
                   onClick={() => setCerrarAbierto(true)}
@@ -70,12 +67,9 @@ export default function Header() {
             )}
             {browserOnline && apiStatus === "down" && (
               <>
-                <Link
-                  to="/diagrama-infraestructura"
-                  className="text-slate-100 hover:text-cerulean-300 transition-colors duration-300"
-                >
+                <span className="text-slate-100">
                   {usuario!.nombre}
-                </Link>
+                </span>
                 <button
                   className="text-slate-100 hover:text-cerulean-300 transition-colors duration-300 cursor-pointer"
                   onClick={() => setSalirAbierto(true)}
