@@ -13,6 +13,7 @@ import type { TurnoGruaDetalle, TurnoGruaListado } from "../../../types/TurnoGru
 import {
   obtenerDetalleTurnoGrua,
   obtenerTurnosGruaDeGrua,
+  abrirInformeTurnoGrua,
 } from "../services/turnosGruaService";
 import TurnoGruaDetalleModal from "./TurnoGruaDetalleModal";
 
@@ -37,6 +38,7 @@ export default function TurnosGruaGruaModal({ open, onClose, grua }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [detalle, setDetalle] = useState<TurnoGruaDetalle | null>(null);
   const [abriendoDetalle, setAbriendoDetalle] = useState(false);
+  const [abriendoInforme, setAbriendoInforme] = useState(false);
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
 
@@ -95,6 +97,26 @@ export default function TurnosGruaGruaModal({ open, onClose, grua }: Props) {
       );
     } finally {
       setAbriendoDetalle(false);
+    }
+  };
+
+  const verInforme = async (id: string) => {
+    if (!token) return;
+
+    setAbriendoInforme(true);
+
+    try {
+      // Abre el PDF del informe del turno (con sus acarreos) en otra pestaña.
+      await abrirInformeTurnoGrua(token, id);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          "No se pudo generar el informe del turno de grúa.",
+      );
+    } finally {
+      setAbriendoInforme(false);
     }
   };
 
@@ -198,13 +220,22 @@ export default function TurnosGruaGruaModal({ open, onClose, grua }: Props) {
                         {t.Acarreos?.length ?? 0}
                       </td>
                       <td className="border-b border-cerulean-200 px-2 py-1">
-                        <CallToActionButton
-                          type="button"
-                          handleSubmit={() => verDetalle(t.id)}
-                          disabled={abriendoDetalle}
-                        >
-                          Ver detalle
-                        </CallToActionButton>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CallToActionButton
+                            type="button"
+                            handleSubmit={() => verDetalle(t.id)}
+                            disabled={abriendoDetalle}
+                          >
+                            Ver detalle
+                          </CallToActionButton>
+                          <CallToActionButton
+                            type="button"
+                            handleSubmit={() => verInforme(t.id)}
+                            disabled={abriendoInforme}
+                          >
+                            Ver informe
+                          </CallToActionButton>
+                        </div>
                       </td>
                     </tr>
                   ))}
