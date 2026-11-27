@@ -8,7 +8,6 @@ import CallToActionButton from "../../../components/ui/CallToActionButton";
 import Search from "../../../components/ui/Search";
 import type { RootState } from "../../../app/store";
 import { showError } from "../../../app/store/snackbarSlice";
-import { toFechaInput } from "../../../app/hooks/dataParse";
 import { ESTADOS_ACARREO } from "../../../app/constants/estados";
 import type { Sucursal } from "../../../types/Sucursal";
 import type { EstadoAcarreo, Vehiculo } from "../../../types/Vehiculo";
@@ -24,7 +23,7 @@ import PlayeroHome from "../components/PlayeroHome";
 import {
   abrirInformeVehiculosPdf,
   obtenerVehiculosPaginado,
-  obtenerVehiculosResto,
+  TAMANIO_PAGINA_VEHICULOS,
 } from "../services/vehiculosService";
 
 export type FiltrosVehiculos = {
@@ -54,46 +53,6 @@ const filtrosDesdeParams = (params: URLSearchParams): FiltrosVehiculos => ({
   sucursales: params.get("sucursal") ? [params.get("sucursal")!] : [],
 });
 
-// La búsqueda y los filtros se aplican sobre los datos que ya devolvió el
-// servidor (la tabla ya viene ordenada: primero los que están en playa y
-// después por fecha del último acarreo).
-const aplicarFiltros = (
-  lista: Vehiculo[],
-  texto: string,
-  filtros: FiltrosVehiculos,
-) => {
-  const busqueda = texto.trim().toLowerCase();
-
-  return lista.filter((vehiculo) => {
-    const cumpleBusqueda =
-      !busqueda ||
-      vehiculo.patente.toLowerCase().includes(busqueda) ||
-      vehiculo.modelo.toLowerCase().includes(busqueda);
-
-    const cumpleSucursal =
-      filtros.sucursales.length === 0 ||
-      (!!vehiculo.Sucursal &&
-        filtros.sucursales.includes(vehiculo.Sucursal.nombre));
-
-    const cumpleEstado =
-      filtros.estados.length === 0 ||
-      (!!vehiculo.ultimo_acarreo_estado &&
-        filtros.estados.includes(vehiculo.ultimo_acarreo_estado));
-
-    // La fecha se compara como texto `yyyy-MM-dd` en la zona horaria local, para
-    // que coincida con la que se muestra en la tabla.
-    const fecha = toFechaInput(vehiculo.ultimo_acarreo);
-    const cumpleDesde =
-      !filtros.fechaDesde || (fecha !== "" && fecha >= filtros.fechaDesde);
-    const cumpleHasta =
-      !filtros.fechaHasta || (fecha !== "" && fecha <= filtros.fechaHasta);
-
-    return (
-      cumpleBusqueda && cumpleSucursal && cumpleEstado && cumpleDesde && cumpleHasta
-    );
-  });
-};
-
 /** Tabla de vehículos: el comportamiento original de la pantalla. */
 function VehiculosTabla() {
   const { token } = useSelector((state: RootState) => state.auth);
@@ -101,25 +60,47 @@ function VehiculosTabla() {
   const [searchParams] = useSearchParams();
   const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
   const [cargando, setCargando] = useState(true);
-  const [vehiculosFiltrados, setVehiculosFiltrados] = useState<Vehiculo[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pagina, setPagina] = useState(1);
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
   const [filtros, setFiltros] = useState<FiltrosVehiculos>(() =>
     filtrosDesdeParams(searchParams),
   );
   const [search, setSearch] = useState("");
+  // Texto de búsqueda ya aplicado (con debounce). Es el que dispara el pedido.
+  const [busqueda, setBusqueda] = useState("");
   const [vehiculoAEditar, setVehiculoAEditar] = useState<Vehiculo | null>(null);
   const [vehiculoDetalle, setVehiculoDetalle] = useState<Vehiculo | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [generandoPdf, setGenerandoPdf] = useState(false);
 
+  const paginas = Math.max(1, Math.ceil(total / TAMANIO_PAGINA_VEHICULOS));
+
   const recargar = () => setRefreshKey((k) => k + 1);
 
   // Si la URL trae filtros (por ejemplo, desde el home del playero), se
-  // sincronizan con el estado local.
+  // sincronizan con el estado local. Se compara antes de pisar el estado para
+  // no disparar un pedido de más al montar la pantalla.
   useEffect(() => {
+    const desdeUrl = filtrosDesdeParams(searchParams);
+
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFiltros(filtrosDesdeParams(searchParams));
+    setFiltros((actuales) =>
+      JSON.stringify(actuales) === JSON.stringify(desdeUrl)
+        ? actuales
+        : desdeUrl,
+    );
   }, [searchParams]);
+
+  // La búsqueda se aplica con un pequeño debounce mientras se escribe.
+  useEffect(() => {
+    const temporizador = setTimeout(() => {
+      setBusqueda(search.trim());
+      setPagina(1);
+    }, 350);
+
+    return () => clearTimeout(temporizador);
+  }, [search]);
 
   useEffect(() => {
     if (!token) return;
@@ -129,33 +110,32 @@ function VehiculosTabla() {
     const cargarVehiculos = async () => {
       setCargando(true);
 
-      const busqueda = search.trim() || undefined;
-
       try {
-        // Paginado en dos pedidos simultáneos: el primero trae la página 1
-        // (limit 20, offset 0) para mostrarla apenas llega, y en paralelo otro
-        // pedido trae todo el resto (offset 20, sin límite) mientras el
-        // usuario ya está viendo la tabla.
-        const promesaPrimera = obtenerVehiculosPaginado(token, busqueda, 0);
-        const promesaResto = obtenerVehiculosResto(token, busqueda, 20);
-
-        const primera = await promesaPrimera;
-        if (!activo) return;
-
-        setVehiculos(primera.data);
-        setCargando(false);
-
-        const resto = await promesaResto;
-        if (!activo) return;
-
-        setVehiculos((prev) => {
-          const conocidos = new Set(prev.map((v) => v.id));
-          return [...prev, ...resto.filter((v) => !conocidos.has(v.id))];
+        // El server pagina de a 20 y aplica los mismos filtros que el PDF.
+        const res = await obtenerVehiculosPaginado(token, {
+          busqueda,
+          sucursales: filtros.sucursales,
+          estados: filtros.estados,
+          fechaDesde: filtros.fechaDesde,
+          fechaHasta: filtros.fechaHasta,
+          page: pagina,
         });
+
+        if (!activo) return;
+
+        setVehiculos(res.data);
+        setTotal(res.total);
+
+        // Si la página quedó vacía (por ejemplo, se eliminó el último vehículo
+        // de la última página), se retrocede a la última página con datos.
+        if (res.data.length === 0 && res.total > 0 && pagina > 1) {
+          setPagina(
+            Math.max(1, Math.ceil(res.total / TAMANIO_PAGINA_VEHICULOS)),
+          );
+        }
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (error: any) {
         if (!activo) return;
-        setCargando(false);
         dispatch(
           showError(
             error.response?.data?.message ||
@@ -167,16 +147,22 @@ function VehiculosTabla() {
       }
     };
 
-    // Se re-consulta con un pequeño debounce mientras se escribe la búsqueda.
-    const temporizador = setTimeout(() => {
-      void cargarVehiculos();
-    }, 350);
+    void cargarVehiculos();
 
     return () => {
       activo = false;
-      clearTimeout(temporizador);
     };
-  }, [token, dispatch, refreshKey, search]);
+  }, [
+    token,
+    dispatch,
+    refreshKey,
+    busqueda,
+    pagina,
+    filtros.sucursales,
+    filtros.estados,
+    filtros.fechaDesde,
+    filtros.fechaHasta,
+  ]);
 
   useEffect(() => {
     if (!token) return;
@@ -194,18 +180,27 @@ function VehiculosTabla() {
     cargarSucursales();
   }, [token]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVehiculosFiltrados(aplicarFiltros(vehiculos, search, filtros));
-  }, [vehiculos, search, filtros]);
+  // El buscador fuerza el pedido de la página 1 con el texto ya escrito.
+  const buscarVehiculos = () => {
+    setBusqueda(search.trim());
+    setPagina(1);
+    setRefreshKey((k) => k + 1);
+  };
 
-  const buscarVehiculos = () =>
-    setVehiculosFiltrados(aplicarFiltros(vehiculos, search, filtros));
+  const cambiarPagina = (nueva: number) => {
+    setPagina(Math.min(Math.max(1, nueva), paginas));
+  };
+
+  // Al cambiar un filtro se vuelve a la primera página.
+  const cambiarFiltros: typeof setFiltros = (valor) => {
+    setFiltros(valor);
+    setPagina(1);
+  };
 
   const generarPdf = async () => {
     // Sin resultados no hay nada que imprimir: el botón también queda
     // deshabilitado, pero se protege el handler por si se dispara por otra vía.
-    if (!token || generandoPdf || vehiculosFiltrados.length === 0) return;
+    if (!token || generandoPdf || total === 0) return;
 
     setGenerandoPdf(true);
 
@@ -253,7 +248,7 @@ function VehiculosTabla() {
                 <VehiculosFiltros
                   sucursales={sucursales}
                   filtros={filtros}
-                  setFiltros={setFiltros}
+                  setFiltros={cambiarFiltros}
                 />
               </div>
               <CallToActionButton type="button" handleSubmit={recargar}>
@@ -262,7 +257,7 @@ function VehiculosTabla() {
               <CallToActionButton
                 type="button"
                 handleSubmit={generarPdf}
-                disabled={generandoPdf || vehiculosFiltrados.length === 0}
+                disabled={generandoPdf || total === 0}
                 className="whitespace-nowrap"
               >
                 {generandoPdf ? "Generando..." : "Generar PDF"}
@@ -273,17 +268,50 @@ function VehiculosTabla() {
           <section className="w-full bg-cerulean-100 rounded shadow p-4 mt-4 mx-4 overflow-x-auto">
             {cargando ? (
               <SkeletonCarga filas={8} alto={44} />
-            ) : vehiculosFiltrados.length === 0 ? (
+            ) : total === 0 ? (
               <p className="text-center text-cerulean-600 font-bold">
                 No se encontraron vehículos
               </p>
             ) : (
               <VehiculosTable
-                vehiculos={vehiculosFiltrados}
+                vehiculos={vehiculos}
                 onEditar={setVehiculoAEditar}
                 onVerMas={setVehiculoDetalle}
                 onDeleted={recargar}
               />
+            )}
+
+            {!cargando && total > 0 && (
+              <div className="mt-4 flex flex-col items-center justify-between gap-3 text-xs sm:flex-row">
+                <span className="text-cerulean-700">
+                  Mostrando {vehiculos.length} de {total} vehículo
+                  {total === 1 ? "" : "s"}.
+                </span>
+
+                {paginas > 1 && (
+                  <div className="flex items-center gap-3">
+                    <CallToActionButton
+                      type="button"
+                      disabled={pagina <= 1}
+                      handleSubmit={() => cambiarPagina(pagina - 1)}
+                    >
+                      Anterior
+                    </CallToActionButton>
+
+                    <span className="font-bold">
+                      Página {pagina} de {paginas}
+                    </span>
+
+                    <CallToActionButton
+                      type="button"
+                      disabled={pagina >= paginas}
+                      handleSubmit={() => cambiarPagina(pagina + 1)}
+                    >
+                      Siguiente
+                    </CallToActionButton>
+                  </div>
+                )}
+              </div>
             )}
           </section>
 

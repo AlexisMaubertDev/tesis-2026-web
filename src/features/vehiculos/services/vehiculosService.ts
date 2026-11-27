@@ -27,27 +27,44 @@ export const obtenerVehiculos = async (token: string, busqueda?: string) => {
   });
 };
 
-const TAMANIO_PAGINA_VEHICULOS = 20;
+export const TAMANIO_PAGINA_VEHICULOS = 20;
+
+export type ConsultaVehiculos = {
+  busqueda?: string;
+  sucursales?: string[];
+  estados?: string[];
+  fechaDesde?: string;
+  fechaHasta?: string;
+  page?: number;
+};
 
 /**
- * Pide una página de vehículos (limit/offset del server). Se usa para la
- * carga progresiva de la tabla: primero los primeros 20 y después el resto
- * por tandas en segundo plano.
+ * Pide una página de vehículos (20 por defecto) con los mismos filtros de la
+ * tabla. El server devuelve `total` (cantidad de vehículos que cumplen los
+ * filtros) para poder armar los controles de página.
  */
 export const obtenerVehiculosPaginado = async (
   token: string,
-  busqueda?: string,
-  offset = 0,
+  consulta: ConsultaVehiculos = {},
 ) => {
-  const busquedaNormalizada = busqueda?.trim() ?? "";
-  const params = new URLSearchParams({
-    limit: String(TAMANIO_PAGINA_VEHICULOS),
-    offset: String(offset),
-  });
+  const params = new URLSearchParams();
+  const busqueda = consulta.busqueda?.trim();
 
-  if (busquedaNormalizada) {
-    params.set("busqueda", busquedaNormalizada);
-  }
+  if (busqueda) params.set("busqueda", busqueda);
+  consulta.sucursales?.forEach((sucursal) => {
+    if (sucursal) params.append("sucursal", sucursal);
+  });
+  consulta.estados?.forEach((estado) => {
+    if (estado) params.append("estado", estado);
+  });
+  if (consulta.fechaDesde) params.set("fecha_desde", consulta.fechaDesde);
+  if (consulta.fechaHasta) params.set("fecha_hasta", consulta.fechaHasta);
+
+  params.set("limit", String(TAMANIO_PAGINA_VEHICULOS));
+  params.set(
+    "offset",
+    String(Math.max(0, (consulta.page ?? 1) - 1) * TAMANIO_PAGINA_VEHICULOS),
+  );
 
   const res = await api.get(`/vehiculos?${params.toString()}`, {
     headers: {
@@ -59,32 +76,6 @@ export const obtenerVehiculosPaginado = async (
     data: (res.data.data ?? []) as Vehiculo[],
     total: (res.data.total ?? res.data.data?.length ?? 0) as number,
   };
-};
-
-/**
- * Pide los vehículos que quedan a partir de un offset (sin `limit`, el server
- * devuelve el resto completo). Arranca al mismo tiempo que la primera página
- * para darle tiempo a traer todo el resto mientras el usuario ya ve la tabla.
- */
-export const obtenerVehiculosResto = async (
-  token: string,
-  busqueda?: string,
-  offset = TAMANIO_PAGINA_VEHICULOS,
-) => {
-  const busquedaNormalizada = busqueda?.trim() ?? "";
-  const params = new URLSearchParams({ offset: String(offset) });
-
-  if (busquedaNormalizada) {
-    params.set("busqueda", busquedaNormalizada);
-  }
-
-  const res = await api.get(`/vehiculos?${params.toString()}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  return (res.data.data ?? []) as Vehiculo[];
 };
 
 export type FiltrosInformeVehiculos = {
