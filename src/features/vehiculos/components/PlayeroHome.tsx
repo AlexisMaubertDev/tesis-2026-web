@@ -7,6 +7,7 @@ import PageLayout from "../../../components/layout/PageLayout";
 import BreadcrumbsMenu from "../../../components/ui/BreadcrumbsMenu";
 import CallToActionButton from "../../../components/ui/CallToActionButton";
 import ChoiceModal from "../../../components/ui/ChoiceModal";
+import SenalarSiniestroModal from "./SenalarSiniestroModal";
 import type { RootState } from "../../../app/store";
 import { showError, showSuccess } from "../../../app/store/snackbarSlice";
 import { formatDateFullWithHs } from "../../../app/hooks/dataParse";
@@ -28,6 +29,8 @@ type TablaProps = {
   vacio: string;
   /** La tabla de acarreados muestra la fecha y hora del acarreo. */
   mostrarFecha?: boolean;
+  /** Acción extra por fila (ej: señalar siniestro). */
+  onSiniestro?: (vehiculo: Vehiculo) => void;
 };
 
 /** Tabla de vehículos de la sucursal con una única acción por fila. */
@@ -37,6 +40,7 @@ function TablaAcciones({
   onAccion,
   vacio,
   mostrarFecha = false,
+  onSiniestro,
 }: TablaProps) {
   return (
     <div className="w-full overflow-x-auto">
@@ -89,12 +93,22 @@ function TablaAcciones({
                   </td>
                 )}
                 <td className="border-b border-cerulean-200 px-2 py-2">
-                  <CallToActionButton
-                    type="button"
-                    handleSubmit={() => onAccion(vehiculo)}
-                  >
-                    {accionLabel}
-                  </CallToActionButton>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CallToActionButton
+                      type="button"
+                      handleSubmit={() => onAccion(vehiculo)}
+                    >
+                      {accionLabel}
+                    </CallToActionButton>
+                    {onSiniestro && vehiculo.ultimo_acarreo_id && (
+                      <CallToActionButton
+                        type="button"
+                        handleSubmit={() => onSiniestro(vehiculo)}
+                      >
+                        Señalar siniestro
+                      </CallToActionButton>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))
@@ -119,6 +133,7 @@ export default function PlayeroHome({ turno }: { turno: Turno_Barrera }) {
   const [cargando, setCargando] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [accion, setAccion] = useState<Accion | null>(null);
+  const [siniestro, setSiniestro] = useState<Vehiculo | null>(null);
   const [procesando, setProcesando] = useState(false);
 
   const recargar = () => setRefreshKey((k) => k + 1);
@@ -276,6 +291,7 @@ export default function PlayeroHome({ turno }: { turno: Turno_Barrera }) {
                     onAccion={(vehiculo) =>
                       setAccion({ tipo: "egresar", vehiculo })
                     }
+                    onSiniestro={(vehiculo) => setSiniestro(vehiculo)}
                     vacio="No hay vehículos esperando salida (abonados o sin cargo)"
                   />
                 </div>
@@ -283,6 +299,13 @@ export default function PlayeroHome({ turno }: { turno: Turno_Barrera }) {
             )}
           </section>
         </main>
+
+        <SenalarSiniestroModal
+          open={siniestro !== null}
+          onClose={() => setSiniestro(null)}
+          vehiculo={siniestro}
+          onSuccess={recargar}
+        />
 
         <ChoiceModal
           open={accion !== null}

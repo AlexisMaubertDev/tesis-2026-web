@@ -282,6 +282,27 @@ export const sacarSinCargo = async (
 };
 
 /**
+ * Señala siniestro en un acarreo (barrera). Requiere una incidencia de texto
+ * obligatoria, que se acumula al historial del acarreo, y marca
+ * `tuvo_siniestro = true` si no lo estaba. Playero con turno de barrera
+ * asignado, supervisor o sistemas.
+ */
+export const senalarSiniestro = async (
+  token: string,
+  acarreoId: string,
+  incidencias: string,
+) => {
+  // Online-only (Fase 7).
+  exigirConexion("la carga de siniestro");
+  const res = await api.put(
+    `/acarreos/${acarreoId}/siniestro`,
+    { incidencias },
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return res.data;
+};
+
+/**
  * Agrega una incidencia al acarreo (el vehículo). Sólo el supervisor (o
  * sistemas) puede agregarla.
  */

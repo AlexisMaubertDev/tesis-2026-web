@@ -12,6 +12,8 @@ import { showError, showSuccess } from "../../../app/store/snackbarSlice";
 import { formatDateFullWithHs } from "../../../app/hooks/dataParse";
 import type { Vehiculo } from "../../../types/Vehiculo";
 import { eliminarVehiculo } from "../services/vehiculosService";
+import SenalarSiniestroModal from "./SenalarSiniestroModal";
+import ReportIcon from "@mui/icons-material/Report";
 
 type Props = {
   vehiculos: Vehiculo[];
@@ -32,6 +34,8 @@ export default function VehiculosTable({
   const [vehiculoAEliminar, setVehiculoAEliminar] = useState<Vehiculo | null>(
     null,
   );
+  // Vehículo al que se le va a señalar siniestro.
+  const [vehiculoSiniestro, setVehiculoSiniestro] = useState<Vehiculo | null>(null);
 
   // El backend sólo permite editar/eliminar a SUPERVISOR y SISTEMAS (RF24).
   // El detalle ("Ver más") lo puede ver cualquier usuario autenticado.
@@ -145,6 +149,18 @@ export default function VehiculosTable({
                     </Tooltip>
                   </button>
 
+                  {vehiculo.ultimo_acarreo_id && (
+                    <button
+                      type="button"
+                      className="text-scarlet-rush-600 hover:text-scarlet-rush-300 transition-colors duration-300 cursor-pointer"
+                      onClick={() => setVehiculoSiniestro(vehiculo)}
+                    >
+                      <Tooltip title="Señalar siniestro">
+                        <ReportIcon />
+                      </Tooltip>
+                    </button>
+                  )}
+
                   {puedeGestionar && (
                     <>
                       <button
@@ -174,6 +190,13 @@ export default function VehiculosTable({
           ))}
         </tbody>
       </table>
+
+      <SenalarSiniestroModal
+        open={vehiculoSiniestro !== null}
+        onClose={() => setVehiculoSiniestro(null)}
+        vehiculo={vehiculoSiniestro}
+        onSuccess={() => onDeleted?.()}
+      />
 
       <ChoiceModal
         open={vehiculoAEliminar !== null}
