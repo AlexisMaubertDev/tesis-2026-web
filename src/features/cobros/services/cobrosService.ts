@@ -5,7 +5,7 @@ import { leerCache } from "../../../app/offline/db";
 import { clasificarError } from "../../../app/offline/errors";
 import { escribir } from "../../../app/offline/writes";
 import type { Tarifa } from "../../../types/Tarifa";
-import type { CobrosDelTurno } from "../../../types/Cobro";
+import type { CobroConAcarreo, CobrosDelTurno } from "../../../types/Cobro";
 
 export type NuevoCobro = {
   /** Sin sistema puede no haber id aún: la cola lo resuelve por patente. */
@@ -193,6 +193,21 @@ export const obtenerCobrosDeMiTurno = async (token: string) => {
       };
     },
   });
+};
+
+
+/** Agrega una incidencia a un cobro (sólo cajero/supervisor/sistemas). */
+export const agregarIncidenciaCobro = async (
+  token: string,
+  id: string,
+  incidencias: string,
+) => {
+  const res = await api.put(
+    `/cobros/${id}/incidencias`,
+    { incidencias },
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return res.data as { success: boolean; data: CobroConAcarreo; message: string };
 };
 
 /**

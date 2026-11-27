@@ -11,6 +11,8 @@ export interface Cobro {
   fecha: string;
   estadias: number | null;
   numero_factura: string | null;
+  /** Incidencias registradas sobre el cobro. */
+  incidencias?: string | null;
 }
 
 /**

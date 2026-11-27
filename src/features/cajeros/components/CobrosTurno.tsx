@@ -11,6 +11,7 @@ import {
   obtenerCobrosDeMiTurno,
 } from "../../cobros/services/cobrosService";
 import CobroDetalleModal from "./CobroDetalleModal";
+import AgregarIncidenciaTurnoModal from "../../turnos/components/AgregarIncidenciaTurnoModal";
 
 const TOTALES_VACIOS: TotalesTurno = {
   cantidad: 0,
@@ -36,6 +37,8 @@ export default function CobrosTurno() {
   const [detalle, setDetalle] = useState<CobroConAcarreo | null>(null);
   // Cobro cuyo PDF se está generando (para deshabilitar sólo ese botón).
   const [generando, setGenerando] = useState<string | null>(null);
+  // Cobro al que se le está agregando una incidencia.
+  const [incidenciaCobro, setIncidenciaCobro] = useState<CobroConAcarreo | null>(null);
   // Al incrementarlo se vuelve a pedir la lista.
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -148,6 +151,9 @@ export default function CobrosTurno() {
                 <th className="border-r px-2 py-2 border-cerulean-400">
                   Factura
                 </th>
+                <th className="border-r px-2 py-2 border-cerulean-400">
+                  Incidencias
+                </th>
                 <th className="px-2 py-2 border-cerulean-400">Acciones</th>
               </tr>
             </thead>
@@ -176,6 +182,9 @@ export default function CobrosTurno() {
                   <td className="border-r border-b border-cerulean-200 px-2 py-2">
                     {cobro.numero_factura ?? "-"}
                   </td>
+                  <td className="border-r border-b border-cerulean-200 px-2 py-2 whitespace-pre-line">
+                    {cobro.incidencias ?? "-"}
+                  </td>
                   <td className="border-b border-cerulean-200 px-2 py-2">
                     <div className="flex items-center gap-2">
                       <CallToActionButton
@@ -192,6 +201,13 @@ export default function CobrosTurno() {
                       >
                         {generando === cobro.id ? "Generando..." : "Generar PDF"}
                       </CallToActionButton>
+                      <CallToActionButton
+                        type="button"
+                        handleSubmit={() => setIncidenciaCobro(cobro)}
+                        className="whitespace-nowrap"
+                      >
+                        Agregar incidencia
+                      </CallToActionButton>
                     </div>
                   </td>
                 </tr>
@@ -205,6 +221,23 @@ export default function CobrosTurno() {
         open={detalle !== null}
         onClose={() => setDetalle(null)}
         cobro={detalle}
+      />
+
+      <AgregarIncidenciaTurnoModal
+        open={incidenciaCobro !== null}
+        onClose={() => setIncidenciaCobro(null)}
+        tipo="cobro"
+        turno={incidenciaCobro}
+        titulo="Incidencia del cobro"
+        descripcion={
+          incidenciaCobro
+            ? `${incidenciaCobro.Acarreo?.Vehiculo?.patente ?? "Sin patente"} · Total ${formatCurrency(incidenciaCobro.total)}`
+            : undefined
+        }
+        onSuccess={() => {
+          setIncidenciaCobro(null);
+          setRefreshKey((n) => n + 1);
+        }}
       />
     </section>
   );

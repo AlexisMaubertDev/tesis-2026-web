@@ -67,6 +67,7 @@ export default function CobroDetalleModal({ open, onClose, cobro }: Props) {
             etiqueta="N° de factura"
             valor={cobro?.numero_factura ?? "Sin factura"}
           />
+          <DetailItem etiqueta="Incidencias" valor={cobro?.incidencias ?? "-"} />
           <DetailItem etiqueta="Dirección" valor={acarreo?.direccion ?? "-"} />
           <DetailItem etiqueta="Motivo" valor={acarreo?.motivo ?? "-"} />
         </div>

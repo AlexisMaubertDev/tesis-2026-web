@@ -8,8 +8,9 @@ import TextArea from "../../../components/ui/TextArea";
 import { agregarIncidencia } from "../../gruas/services/gruasServices";
 import { agregarIncidenciaBarrera } from "../../barreras/services/barrerasService";
 import { agregarIncidenciaTurnoCaja } from "../../cajeros/services/turnosCajaService";
+import { agregarIncidenciaCobro } from "../../cobros/services/cobrosService";
 
-export type TipoTurno = "caja" | "grua" | "barrera";
+export type TipoTurno = "caja" | "grua" | "barrera" | "cobro";
 
 type Props = {
   open: boolean;
@@ -29,6 +30,7 @@ const TITULO_POR_TIPO: Record<TipoTurno, string> = {
   caja: "Incidencia del turno de caja",
   grua: "Incidencia del turno de grúa",
   barrera: "Incidencia del turno de barrera",
+  cobro: "Incidencia del cobro",
 };
 
 /**
@@ -74,6 +76,8 @@ export default function AgregarIncidenciaTurnoModal({
     try {
       if (tipo === "caja") {
         await agregarIncidenciaTurnoCaja(token, turno.id, incidencia.trim());
+      } else if (tipo === "cobro") {
+        await agregarIncidenciaCobro(token, turno.id, incidencia.trim());
       } else if (tipo === "barrera") {
         await agregarIncidenciaBarrera(token, turno.id, incidencia.trim());
       } else {
