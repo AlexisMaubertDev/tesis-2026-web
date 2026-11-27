@@ -1,14 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { formatDateFullWithHs, formatTime } from "../../../app/hooks/dataParse";
 import DetailItem from "../../../components/ui/DetailItem";
+import { nombrePersona } from "../../../app/utils/persona";
 import type { Acarreo, AcarreoUsuario } from "../../../types/Acarreo";
 import DanosAcarreoModal from "./DanosAcarreoModal";
 
 /** Nombre y apellido de un usuario asignado (chofer, enganchador...). */
 function nombreUsuario(usuario?: AcarreoUsuario | null) {
-  if (!usuario) return "-";
-
-  return `${usuario.nombre} ${usuario.apellido}`.replace(/\s+/g, " ").trim();
+  return nombrePersona(usuario);
 }
 
 /** Patente de la grúa y, si lo tiene, su número. */

@@ -18,6 +18,8 @@ import {
   abrirInformeTurnoBarrera,
 } from "../services/turnosBarreraService";
 import TurnoBarreraDetalleModal from "./TurnoBarreraDetalleModal";
+import TurnoAcciones from "../../turnos/components/TurnoAcciones";
+import { useAbrirInformeTurno } from "../../turnos/hooks/useAbrirInformeTurno";
 
 type Props = {
   open: boolean;
@@ -49,7 +51,12 @@ export default function TurnosBarreraUsuarioModal({
   const [error, setError] = useState<string | null>(null);
   const [detalle, setDetalle] = useState<TurnoBarreraDetalle | null>(null);
   const [abriendoDetalle, setAbriendoDetalle] = useState(false);
-  const [abriendoInforme, setAbriendoInforme] = useState(false);
+  const { abriendoInforme, verInforme } = useAbrirInformeTurno({
+    abrir: abrirInformeTurnoBarrera,
+    token,
+    onError: setError,
+    mensajeError: "No se pudo generar el informe del turno de barrera.",
+  });
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
 
@@ -108,26 +115,6 @@ export default function TurnosBarreraUsuarioModal({
       );
     } finally {
       setAbriendoDetalle(false);
-    }
-  };
-
-  const verInforme = async (id: string) => {
-    if (!token) return;
-
-    setAbriendoInforme(true);
-
-    try {
-      // Abre el PDF del informe del turno (con sus acarreos) en otra pestaña.
-      await abrirInformeTurnoBarrera(token, id);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message ||
-          err.response?.data?.error ||
-          "No se pudo generar el informe del turno de barrera.",
-      );
-    } finally {
-      setAbriendoInforme(false);
     }
   };
 
@@ -221,22 +208,12 @@ export default function TurnosBarreraUsuarioModal({
                           (t.movimientos?.salidas ?? 0)}
                       </td>
                       <td className="border-b border-cerulean-200 px-2 py-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <CallToActionButton
-                            type="button"
-                            handleSubmit={() => verDetalle(t.id)}
-                            disabled={abriendoDetalle}
-                          >
-                            Ver detalle
-                          </CallToActionButton>
-                          <CallToActionButton
-                            type="button"
-                            handleSubmit={() => verInforme(t.id)}
-                            disabled={abriendoInforme}
-                          >
-                            Ver informe
-                          </CallToActionButton>
-                        </div>
+                        <TurnoAcciones
+                          onVerDetalle={() => verDetalle(t.id)}
+                          onVerInforme={() => verInforme(t.id)}
+                          verDetalleDisabled={abriendoDetalle}
+                          verInformeDisabled={abriendoInforme}
+                        />
                       </td>
                     </tr>
                   ))}

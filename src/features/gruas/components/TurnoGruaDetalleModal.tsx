@@ -6,6 +6,7 @@ import { formatDateFullWithHs } from "../../../app/hooks/dataParse";
 import CallToActionButton from "../../../components/ui/CallToActionButton";
 import DetailItem from "../../../components/ui/DetailItem";
 import type { TurnoGruaDetalle } from "../../../types/TurnoGrua";
+import { nombrePersona } from "../../../app/utils/persona";
 import AgregarIncidenciaAcarreoModal from "../../vehiculos/components/AgregarIncidenciaAcarreoModal";
 import AgregarIncidenciaTurnoModal from "../../turnos/components/AgregarIncidenciaTurnoModal";
 
@@ -17,9 +18,7 @@ type Props = {
   onRefrescar?: () => void;
 };
 
-const nombreUsuario = (
-  usuario: { nombre: string; apellido: string } | null | undefined,
-) => (usuario ? `${usuario.nombre} ${usuario.apellido}` : "-");
+const nombreUsuario = nombrePersona;
 
 /**
  * Detalle de un turno de grúa: la grúa, los usuarios que participaron, las
