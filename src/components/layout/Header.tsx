@@ -55,7 +55,7 @@ export default function Header() {
             {browserOnline && apiStatus !== "down" && (
               <>
                 <Link
-                  to="/acerca-de"
+                  to="/diagrama-infraestructura"
                   className="text-slate-100 hover:text-cerulean-300 transition-colors duration-300"
                 >
                   {usuario!.nombre + " " + usuario!.apellido}
@@ -71,7 +71,7 @@ export default function Header() {
             {browserOnline && apiStatus === "down" && (
               <>
                 <Link
-                  to="/acerca-de"
+                  to="/diagrama-infraestructura"
                   className="text-slate-100 hover:text-cerulean-300 transition-colors duration-300"
                 >
                   {usuario!.nombre}

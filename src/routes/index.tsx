@@ -23,7 +23,7 @@ import TarifasPage from "../features/tarifas/pages/TarifasPage.tsx";
 import InformesPage from "../features/informes/pages/InformesPage.tsx";
 import AuditoriasPage from "../features/auditorias/pages/AuditoriasPage.tsx";
 import OfflinePage from "../pages/OfflinePage.tsx";
-import AcercaDe from "../pages/AcercaDe.tsx";
+import DiagramaInfraestructura from "../pages/DiagramaInfraestructura.tsx";
 
 export default function AppRoutes() {
   return (
@@ -215,10 +215,10 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/acerca-de"
+          path="/diagrama-infraestructura"
           element={
             <ProtectedRoute>
-              <AcercaDe />
+              <DiagramaInfraestructura />
             </ProtectedRoute>
           }
         />
