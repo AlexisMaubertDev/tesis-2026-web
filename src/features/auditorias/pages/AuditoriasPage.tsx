@@ -15,10 +15,12 @@ import type {
   FiltrosAuditoria,
   RespuestaAuditorias,
 } from "../../../types/Auditoria";
+import type { Sucursal } from "../../../types/Sucursal";
 import AuditoriaDetalleModal from "../components/AuditoriaDetalleModal";
 import AuditoriaTable from "../components/AuditoriaTable";
 import { etiquetaAccion, etiquetaEntidad } from "../labels";
 import { obtenerAuditorias } from "../services/auditoriasService";
+import { obtenerSucursales } from "../../sucursales/services/sucursalesService";
 
 const FILTROS_VACIOS: FiltrosAuditoria = {
   desde: "",
@@ -26,6 +28,8 @@ const FILTROS_VACIOS: FiltrosAuditoria = {
   accion: "",
   entidad: "",
   usuario: "",
+  sucursal: "",
+  busqueda: "",
 };
 
 const LIMITE = 20;
@@ -35,7 +39,9 @@ export default function AuditoriasPage() {
   const dispatch = useDispatch();
 
   const [filtros, setFiltros] = useState<FiltrosAuditoria>(FILTROS_VACIOS);
-  const [busqueda, setBusqueda] = useState("");
+  const [busquedaUsuario, setBusquedaUsuario] = useState("");
+  const [busquedaPalabraClave, setBusquedaPalabraClave] = useState("");
+  const [sucursales, setSucursales] = useState<Sucursal[]>([]);
   const [pagina, setPagina] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -64,6 +70,8 @@ export default function AuditoriasPage() {
           accion: filtros.accion || undefined,
           entidad: filtros.entidad || undefined,
           usuario: filtros.usuario || undefined,
+          sucursal: filtros.sucursal || undefined,
+          busqueda: filtros.busqueda || undefined,
           page: pagina,
           limit: LIMITE,
         });
@@ -96,6 +104,32 @@ export default function AuditoriasPage() {
     };
   }, [token, dispatch, filtros, pagina, refreshKey]);
 
+  // Lista de sucursales para el filtro por sucursal (CU08).
+  useEffect(() => {
+    if (!token) return;
+
+    let cancelado = false;
+
+    const cargarSucursales = async () => {
+      try {
+        const res = await obtenerSucursales(token);
+        if (cancelado) return;
+        setSucursales(res.data ?? []);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (error: any) {
+        if (cancelado) return;
+        // No bloquea la lista de eventos; sólo deja el filtro sin opciones.
+        console.error(error.response?.data ?? error.message);
+      }
+    };
+
+    void cargarSucursales();
+
+    return () => {
+      cancelado = true;
+    };
+  }, [token]);
+
   if (!usuario) {
     return <Navigate to="/login" replace />;
   }
@@ -106,16 +140,24 @@ export default function AuditoriasPage() {
   };
 
   const buscarPorUsuario = () => {
-    aplicarFiltro({ usuario: busqueda.trim() });
+    aplicarFiltro({ usuario: busquedaUsuario.trim() });
+  };
+
+  const buscarPorPalabraClave = () => {
+    aplicarFiltro({ busqueda: busquedaPalabraClave.trim() });
   };
 
   const limpiarFiltros = () => {
     setFiltros(FILTROS_VACIOS);
-    setBusqueda("");
+    setBusquedaUsuario("");
+    setBusquedaPalabraClave("");
     setPagina(1);
   };
 
-  const hayFiltros = Object.values(filtros).some(Boolean) || Boolean(busqueda);
+  const hayFiltros =
+    Object.values(filtros).some(Boolean) ||
+    Boolean(busquedaUsuario) ||
+    Boolean(busquedaPalabraClave);
 
   return (
     <PageLayout>
@@ -149,12 +191,12 @@ export default function AuditoriasPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-bold uppercase">Usuario</span>
                 <Search
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
+                  value={busquedaUsuario}
+                  onChange={(e) => setBusquedaUsuario(e.target.value)}
                   onSearch={buscarPorUsuario}
                   title="Buscar por nombre o apellido del usuario"
                 />
@@ -203,6 +245,33 @@ export default function AuditoriasPage() {
                   ))}
                 </select>
               </label>
+
+              <label className="flex flex-col gap-1 text-xs">
+                <span className="font-bold uppercase">Sucursal</span>
+                <select
+                  name="sucursal"
+                  value={filtros.sucursal}
+                  onChange={(e) => aplicarFiltro({ sucursal: e.target.value })}
+                  className="w-full rounded-lg border border-cerulean-700 bg-cerulean-50 p-2 text-xs focus-visible:outline-2 focus-visible:outline-cerulean-500"
+                >
+                  <option value="">Todas</option>
+                  {sucursales.map((sucursal) => (
+                    <option key={sucursal.id ?? sucursal.nombre} value={sucursal.id ?? ""}>
+                      {sucursal.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-bold uppercase">Palabra clave</span>
+                <Search
+                  value={busquedaPalabraClave}
+                  onChange={(e) => setBusquedaPalabraClave(e.target.value)}
+                  onSearch={buscarPorPalabraClave}
+                  title="Buscar por palabra clave en la descripción y los datos del evento"
+                />
+              </div>
             </div>
 
             {!cargando && (

@@ -13,6 +13,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { showError, showSuccess } from "../../../app/store/snackbarSlice";
 import { formatDateFullWithHs } from "../../../app/hooks/dataParse";
 import EditarTurnoModal from "../../turnos/components/EditarTurnoModal";
+import ChoiceModal from "../../../components/ui/ChoiceModal";
 
 type Props = {
   open: boolean;
@@ -38,6 +39,8 @@ export default function VerDetalleBarreraModal({
   const [errorIncidencia, setErrorIncidencia] = useState("");
   // Si se está editando el turno (playeros + incidencia obligatoria).
   const [editarTurno, setEditarTurno] = useState(false);
+  // CU29 paso 3: confirmar antes de finalizar el turno de la barrera.
+  const [confirmarCierre, setConfirmarCierre] = useState(false);
 
   const handleAgregarIncidencias = async () => {
     setErrorIncidencia("");
@@ -183,7 +186,7 @@ export default function VerDetalleBarreraModal({
             {turno && (
               <CallToActionButton
                 type="button"
-                handleSubmit={handleTerminarTurno}
+                handleSubmit={() => setConfirmarCierre(true)}
               >
                 Terminar este turno
               </CallToActionButton>
@@ -211,6 +214,22 @@ export default function VerDetalleBarreraModal({
           onSuccess={onSuccess}
         />
       )}
+
+      {/* CU29 paso 3-4: confirmar antes de finalizar el turno de la barrera. */}
+      <ChoiceModal
+        open={confirmarCierre}
+        setOpen={setConfirmarCierre}
+        title="¿Finalizar turno de la barrera?"
+        subtitle={`¿Confirmás el cierre del turno de la barrera ${
+          barrera?.ubicacion ?? "-"
+        }${turno?.turno ? ` (${turno.turno})` : ""}?`}
+        disabled={false}
+        cancel={() => setConfirmarCierre(false)}
+        confirm={() => {
+          setConfirmarCierre(false);
+          void handleTerminarTurno();
+        }}
+      />
       </>
     </Modal>
   );

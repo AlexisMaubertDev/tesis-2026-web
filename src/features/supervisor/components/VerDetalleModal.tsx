@@ -13,6 +13,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { showError, showSuccess } from "../../../app/store/snackbarSlice";
 import { formatDateFullWithHs } from "../../../app/hooks/dataParse";
 import EditarTurnoModal from "../../turnos/components/EditarTurnoModal";
+import ChoiceModal from "../../../components/ui/ChoiceModal";
 
 type Props = {
   open: boolean;
@@ -39,6 +40,8 @@ export default function VerDetalleModal({
   const [errorIncidencia, setErrorIncidencia] = useState("");
   // Si se está editando el turno (integrantes + incidencia obligatoria).
   const [editarTurno, setEditarTurno] = useState(false);
+  // CU22 paso 3: confirmar antes de finalizar el turno de la grúa.
+  const [confirmarCierre, setConfirmarCierre] = useState(false);
   const handleAgregarIncidencias = async () => {
     setErrorIncidencia("");
     if (!agregandoIncidencia) {
@@ -197,7 +200,8 @@ export default function VerDetalleModal({
             </CallToActionButton>
             <CallToActionButton
               type="button"
-              handleSubmit={handleTerminarTurno}
+              handleSubmit={() => setConfirmarCierre(true)}
+              disabled={!grua?.turno_grua_activo}
             >
               Terminar este turno
             </CallToActionButton>
@@ -223,6 +227,22 @@ export default function VerDetalleModal({
           onSuccess={onSuccess}
         />
       )}
+
+      {/* CU22 paso 3-4: confirmar antes de finalizar el turno de la grúa. */}
+      <ChoiceModal
+        open={confirmarCierre}
+        setOpen={setConfirmarCierre}
+        title="¿Finalizar turno de la grúa?"
+        subtitle={`¿Confirmás el cierre del turno de la grúa ${grua?.numero ?? "-"}${
+          grua?.patente ? ` (patente ${grua.patente})` : ""
+        }?`}
+        disabled={false}
+        cancel={() => setConfirmarCierre(false)}
+        confirm={() => {
+          setConfirmarCierre(false);
+          void handleTerminarTurno();
+        }}
+      />
       </>
     </Modal>
   );

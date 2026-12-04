@@ -6,6 +6,10 @@ export interface UsuarioAuditoria {
   apellido: string;
   legajo: number;
   rol: string;
+  /** Sucursal del usuario que realizó la acción. */
+  id_sucursal?: string | null;
+  /** Sucursal del usuario (relación del backend). */
+  Sucursal?: { id: string; nombre: string } | null;
 }
 
 export interface Auditoria {
@@ -30,6 +34,10 @@ export interface FiltrosAuditoria {
   accion: string;
   entidad: string;
   usuario: string;
+  /** id de sucursal; filtra por la sucursal del usuario que realizó el evento. */
+  sucursal: string;
+  /** Palabra clave; busca en descripción, acción, entidad y datos del evento. */
+  busqueda: string;
 }
 
 export interface RespuestaAuditorias {

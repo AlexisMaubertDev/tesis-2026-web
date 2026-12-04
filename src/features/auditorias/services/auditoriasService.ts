@@ -7,6 +7,8 @@ export type ConsultaAuditorias = {
   accion?: string;
   entidad?: string;
   usuario?: string;
+  sucursal?: string;
+  busqueda?: string;
   page?: number;
   limit?: number;
 };
