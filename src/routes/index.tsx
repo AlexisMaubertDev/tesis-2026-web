@@ -23,6 +23,7 @@ import TarifasPage from "../features/tarifas/pages/TarifasPage.tsx";
 import InformesPage from "../features/informes/pages/InformesPage.tsx";
 import AuditoriasPage from "../features/auditorias/pages/AuditoriasPage.tsx";
 import OfflinePage from "../pages/OfflinePage.tsx";
+import NotFoundPage from "../pages/NotFoundPage.tsx";
 
 
 export default function AppRoutes() {
@@ -214,6 +215,9 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
+        {/* 404 · cualquier ruta no registrada */}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );
